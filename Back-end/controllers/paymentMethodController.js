@@ -2,9 +2,10 @@
 const mongoose = require("mongoose");
 const PaymentMethod = require("../models/PaymentMethod");
 const Transaction = require("../models/Transaction");
+const AppError = require("../utils/AppError");
 
 // CREATE Payment Method
-const createPaymentMethod = async (req, res) => {
+const createPaymentMethod = async (req, res, next) => {
     try {
         const { name } = req.body;
 
@@ -18,20 +19,12 @@ const createPaymentMethod = async (req, res) => {
         });
 
     } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({
-                message: "Payment method already exists"
-            });
-        }
-
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // GET All Payment Methods
-const getPaymentMethods = async (req, res) => {
+const getPaymentMethods = async (req, res, next) => {
     try {
         const paymentMethods = await PaymentMethod.find().sort({
             name: 1
@@ -43,29 +36,27 @@ const getPaymentMethods = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // GET Payment Method By ID
-const getPaymentMethodById = async (req, res) => {
+const getPaymentMethodById = async (req, res, next) => {
     try {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid payment method ID"
-            });
+            return next(
+                new AppError("Invalid payment method ID", 400)
+            );
         }
 
         const paymentMethod = await PaymentMethod.findById(id);
 
         if (!paymentMethod) {
-            return res.status(404).json({
-                message: "Payment method not found"
-            });
+            return next(
+                new AppError("Payment method not found", 404)
+            );
         }
 
         res.status(200).json({
@@ -73,28 +64,26 @@ const getPaymentMethodById = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // UPDATE Payment Method
-const updatePaymentMethod = async (req, res) => {
+const updatePaymentMethod = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { name } = req.body;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid payment method ID"
-            });
+            return next(
+                new AppError("Invalid payment method ID", 400)
+            );
         }
 
         if (name === undefined) {
-            return res.status(400).json({
-                message: "Name is required for update"
-            });
+            return next(
+                new AppError("Name is required for update", 400)
+            );
         }
 
         const updatedPaymentMethod =
@@ -108,9 +97,9 @@ const updatePaymentMethod = async (req, res) => {
             );
 
         if (!updatedPaymentMethod) {
-            return res.status(404).json({
-                message: "Payment method not found"
-            });
+            return next(
+                new AppError("Payment method not found", 404)
+            );
         }
 
         res.status(200).json({
@@ -119,35 +108,27 @@ const updatePaymentMethod = async (req, res) => {
         });
 
     } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({
-                message: "Payment method already exists"
-            });
-        }
-
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // DELETE Payment Method
-const deletePaymentMethod = async (req, res) => {
+const deletePaymentMethod = async (req, res, next) => {
     try {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid payment method ID"
-            });
+            return next(
+                new AppError("Invalid payment method ID", 400)
+            );
         }
 
         const paymentMethod = await PaymentMethod.findById(id);
 
         if (!paymentMethod) {
-            return res.status(404).json({
-                message: "Payment method not found"
-            });
+            return next(
+                new AppError("Payment method not found", 404)
+            );
         }
 
         const hasTransactions = await Transaction.exists({
@@ -155,9 +136,12 @@ const deletePaymentMethod = async (req, res) => {
         });
 
         if (hasTransactions) {
-            return res.status(400).json({
-                message: "Cannot delete a payment method used by transactions"
-            });
+            return next(
+                new AppError(
+                    "Cannot delete a payment method used by transactions",
+                    400
+                )
+            );
         }
 
         await PaymentMethod.findByIdAndDelete(id);
@@ -168,9 +152,7 @@ const deletePaymentMethod = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 

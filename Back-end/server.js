@@ -5,12 +5,16 @@ const transactionRoutes = require("./routes/transactionRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const paymentMethodRoutes = require("./routes/paymentMethodRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const notFoundMiddleware = require("./middleware/notFoundMiddleware");
+const errorMiddleware = require("./middleware/errorMiddleware");
 const app=express()
 app.use(express.json())
 app.use("/api/transactions",transactionRoutes)
 app.use("/api/categories", categoryRoutes);
 app.use("/api/payment-methods", paymentMethodRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use(notFoundMiddleware);
+app.use(errorMiddleware);
 const port=5000
 
 app.get("/", (req, res) => {

@@ -3,9 +3,10 @@ const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
 const Category = require("../models/Category");
 const PaymentMethod = require("../models/PaymentMethod");
+const AppError = require("../utils/AppError");
 
-
-const createTransaction = async (req, res) => {
+// Create Transaction
+const createTransaction = async (req, res, next) => {
     try {
         const {
             title,
@@ -17,25 +18,19 @@ const createTransaction = async (req, res) => {
 
         // Validate Category ID
         if (!mongoose.isValidObjectId(category)) {
-            return res.status(400).json({
-                message: "Invalid category ID"
-            });
+            return next(new AppError("Invalid category ID", 400));
         }
 
         // Validate Payment Method ID
         if (!mongoose.isValidObjectId(paymentMethod)) {
-            return res.status(400).json({
-                message: "Invalid payment method ID"
-            });
+            return next(new AppError("Invalid payment method ID", 400));
         }
 
         // Check if Category exists
         const existingCategory = await Category.findById(category);
 
         if (!existingCategory) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
+            return next(new AppError("Category not found", 404));
         }
 
         // Check if Payment Method exists
@@ -43,16 +38,17 @@ const createTransaction = async (req, res) => {
             await PaymentMethod.findById(paymentMethod);
 
         if (!existingPaymentMethod) {
-            return res.status(404).json({
-                message: "Payment method not found"
-            });
+            return next(new AppError("Payment method not found", 404));
         }
 
         // Check Category Type
         if (existingCategory.type !== type) {
-            return res.status(400).json({
-                message: "Category type does not match transaction type"
-            });
+            return next(
+                new AppError(
+                    "Category type does not match transaction type",
+                    400
+                )
+            );
         }
 
         const transaction = await Transaction.create({
@@ -69,20 +65,17 @@ const createTransaction = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
-
-
+// Escape special regex characters
 const escapeRegex = (value) => {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
 // GET All Transactions
-const getTransactions = async (req, res) => {
+const getTransactions = async (req, res, next) => {
     try {
         const {
             type,
@@ -95,24 +88,22 @@ const getTransactions = async (req, res) => {
 
         // Validate type
         if (type && !["income", "expense"].includes(type)) {
-            return res.status(400).json({
-                message: "Type must be income or expense"
-            });
+            return next(
+                new AppError("Type must be income or expense", 400)
+            );
         }
 
         // Validate sorting
         const allowedSortFields = ["createdAt", "amount", "title"];
 
         if (!allowedSortFields.includes(sortBy)) {
-            return res.status(400).json({
-                message: "Invalid sort field"
-            });
+            return next(new AppError("Invalid sort field", 400));
         }
 
         if (!["asc", "desc"].includes(sortOrder)) {
-            return res.status(400).json({
-                message: "Sort order must be asc or desc"
-            });
+            return next(
+                new AppError("Sort order must be asc or desc", 400)
+            );
         }
 
         // Validate pagination
@@ -126,9 +117,7 @@ const getTransactions = async (req, res) => {
             limitNumber < 1 ||
             limitNumber > 100
         ) {
-            return res.status(400).json({
-                message: "Invalid page or limit"
-            });
+            return next(new AppError("Invalid page or limit", 400));
         }
 
         // Build filter
@@ -177,22 +166,18 @@ const getTransactions = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
-
 // GET Single Transaction
-const getTransactionById = async (req, res) => {
+const getTransactionById = async (req, res, next) => {
     try {
         const { id } = req.params;
 
+        // Validate Transaction ID
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid transaction ID"
-            });
+            return next(new AppError("Invalid transaction ID", 400));
         }
 
         const transaction = await Transaction.findById(id)
@@ -200,9 +185,7 @@ const getTransactionById = async (req, res) => {
             .populate("paymentMethod", "name");
 
         if (!transaction) {
-            return res.status(404).json({
-                message: "Transaction not found"
-            });
+            return next(new AppError("Transaction not found", 404));
         }
 
         res.status(200).json({
@@ -210,33 +193,26 @@ const getTransactionById = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
-
-
-const updateTransaction = async (req, res) => {
+// Update Transaction
+const updateTransaction = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { title, amount, type, category, paymentMethod } = req.body;
 
         // 1. Validate Transaction ID
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid transaction ID"
-            });
+            return next(new AppError("Invalid transaction ID", 400));
         }
 
         // 2. Find existing Transaction
         const existingTransaction = await Transaction.findById(id);
 
         if (!existingTransaction) {
-            return res.status(404).json({
-                message: "Transaction not found"
-            });
+            return next(new AppError("Transaction not found", 404));
         }
 
         // 3. Allow only specific fields
@@ -246,14 +222,15 @@ const updateTransaction = async (req, res) => {
         if (amount !== undefined) updates.amount = amount;
         if (type !== undefined) updates.type = type;
         if (category !== undefined) updates.category = category;
+
         if (paymentMethod !== undefined) {
             updates.paymentMethod = paymentMethod;
         }
 
         if (Object.keys(updates).length === 0) {
-            return res.status(400).json({
-                message: "No valid fields provided for update"
-            });
+            return next(
+                new AppError("No valid fields provided for update", 400)
+            );
         }
 
         // 4. Determine the final type and category
@@ -263,42 +240,41 @@ const updateTransaction = async (req, res) => {
 
         // 5. Validate Category ID
         if (!mongoose.isValidObjectId(finalCategoryId)) {
-            return res.status(400).json({
-                message: "Invalid category ID"
-            });
+            return next(new AppError("Invalid category ID", 400));
         }
 
         // 6. Check if Category exists
         const existingCategory = await Category.findById(finalCategoryId);
 
         if (!existingCategory) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
+            return next(new AppError("Category not found", 404));
         }
 
         // 7. Check Category Type
         if (existingCategory.type !== finalType) {
-            return res.status(400).json({
-                message: "Category type does not match transaction type"
-            });
+            return next(
+                new AppError(
+                    "Category type does not match transaction type",
+                    400
+                )
+            );
         }
 
         // 8. Validate Payment Method if provided
         if (paymentMethod !== undefined) {
             if (!mongoose.isValidObjectId(paymentMethod)) {
-                return res.status(400).json({
-                    message: "Invalid payment method ID"
-                });
+                return next(
+                    new AppError("Invalid payment method ID", 400)
+                );
             }
 
             const existingPaymentMethod =
                 await PaymentMethod.findById(paymentMethod);
 
             if (!existingPaymentMethod) {
-                return res.status(404).json({
-                    message: "Payment method not found"
-                });
+                return next(
+                    new AppError("Payment method not found", 404)
+                );
             }
         }
 
@@ -311,8 +287,8 @@ const updateTransaction = async (req, res) => {
                 runValidators: true
             }
         )
-        .populate("category", "name type")
-        .populate("paymentMethod", "name");
+            .populate("category", "name type")
+            .populate("paymentMethod", "name");
 
         res.status(200).json({
             message: "Transaction updated successfully",
@@ -320,29 +296,24 @@ const updateTransaction = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
-
-const deleteTransaction = async (req, res) => {
+// Delete Transaction
+const deleteTransaction = async (req, res, next) => {
     try {
         const { id } = req.params;
 
+        // Validate Transaction ID
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid transaction ID"
-            });
+            return next(new AppError("Invalid transaction ID", 400));
         }
 
         const deletedTransaction = await Transaction.findByIdAndDelete(id);
 
         if (!deletedTransaction) {
-            return res.status(404).json({
-                message: "Transaction not found"
-            });
+            return next(new AppError("Transaction not found", 404));
         }
 
         res.status(200).json({
@@ -351,9 +322,7 @@ const deleteTransaction = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 

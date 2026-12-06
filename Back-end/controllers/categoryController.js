@@ -2,9 +2,10 @@
 const mongoose = require("mongoose");
 const Category = require("../models/Category");
 const Transaction = require("../models/Transaction");
+const AppError = require("../utils/AppError");
 
 // CREATE Category
-const createCategory = async (req, res) => {
+const createCategory = async (req, res, next) => {
     try {
         const { name, type } = req.body;
 
@@ -19,20 +20,12 @@ const createCategory = async (req, res) => {
         });
 
     } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({
-                message: "This category already exists for this type"
-            });
-        }
-
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // GET All Categories
-const getCategories = async (req, res) => {
+const getCategories = async (req, res, next) => {
     try {
         const { type } = req.query;
 
@@ -40,9 +33,9 @@ const getCategories = async (req, res) => {
 
         if (type) {
             if (!["income", "expense"].includes(type)) {
-                return res.status(400).json({
-                    message: "Type must be income or expense"
-                });
+                return next(
+                    new AppError("Type must be income or expense", 400)
+                );
             }
 
             filter.type = type;
@@ -58,29 +51,23 @@ const getCategories = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // GET Category By ID
-const getCategoryById = async (req, res) => {
+const getCategoryById = async (req, res, next) => {
     try {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid category ID"
-            });
+            return next(new AppError("Invalid category ID", 400));
         }
 
         const category = await Category.findById(id);
 
         if (!category) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
+            return next(new AppError("Category not found", 404));
         }
 
         res.status(200).json({
@@ -88,30 +75,24 @@ const getCategoryById = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // UPDATE Category
-const updateCategory = async (req, res) => {
+const updateCategory = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { name, type } = req.body;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid category ID"
-            });
+            return next(new AppError("Invalid category ID", 400));
         }
 
         const category = await Category.findById(id);
 
         if (!category) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
+            return next(new AppError("Category not found", 404));
         }
 
         const hasTransactions = await Transaction.exists({
@@ -123,9 +104,12 @@ const updateCategory = async (req, res) => {
             type !== undefined &&
             type !== category.type
         ) {
-            return res.status(400).json({
-                message: "Cannot change category type while transactions are using it"
-            });
+            return next(
+                new AppError(
+                    "Cannot change category type while transactions are using it",
+                    400
+                )
+            );
         }
 
         const updates = {};
@@ -134,9 +118,9 @@ const updateCategory = async (req, res) => {
         if (type !== undefined) updates.type = type;
 
         if (Object.keys(updates).length === 0) {
-            return res.status(400).json({
-                message: "No valid fields provided for update"
-            });
+            return next(
+                new AppError("No valid fields provided for update", 400)
+            );
         }
 
         const updatedCategory = await Category.findByIdAndUpdate(
@@ -154,35 +138,23 @@ const updateCategory = async (req, res) => {
         });
 
     } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({
-                message: "This category already exists for this type"
-            });
-        }
-
-        res.status(400).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 
 // DELETE Category
-const deleteCategory = async (req, res) => {
+const deleteCategory = async (req, res, next) => {
     try {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                message: "Invalid category ID"
-            });
+            return next(new AppError("Invalid category ID", 400));
         }
 
         const category = await Category.findById(id);
 
         if (!category) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
+            return next(new AppError("Category not found", 404));
         }
 
         const hasTransactions = await Transaction.exists({
@@ -190,9 +162,12 @@ const deleteCategory = async (req, res) => {
         });
 
         if (hasTransactions) {
-            return res.status(400).json({
-                message: "Cannot delete a category that is used by transactions"
-            });
+            return next(
+                new AppError(
+                    "Cannot delete a category that is used by transactions",
+                    400
+                )
+            );
         }
 
         await Category.findByIdAndDelete(id);
@@ -203,9 +178,7 @@ const deleteCategory = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
+        next(error);
     }
 };
 

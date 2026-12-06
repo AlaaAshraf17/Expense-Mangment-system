@@ -2,7 +2,7 @@
 const Transaction = require("../models/Transaction");
 
 // GET Dashboard Summary
-const getDashboardSummary = async (req, res) => {
+const getDashboardSummary = async (req, res, next) => {
     try {
         const result = await Transaction.aggregate([
             {
@@ -55,15 +55,13 @@ const getDashboardSummary = async (req, res) => {
             }
         });
 
-    } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
-    }
+    }catch (error) {
+    next(error);
+}
 };
 
 
-const getExpensesByCategory = async (req, res) => {
+const getExpensesByCategory = async (req, res, next) => {
     try {
         const result = await Transaction.aggregate([
             // Get expenses only
@@ -132,14 +130,12 @@ const getExpensesByCategory = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
-    }
+    next(error);
+}
 };
 
 
-const getMonthlyStatistics = async (req, res) => {
+const getMonthlyStatistics = async (req, res, next) => {
     try {
         // Get the first day of the month, 5 months ago
         const now = new Date();
@@ -216,13 +212,11 @@ const getMonthlyStatistics = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
-    }
+    next(error);
+}
 };
 
-const getRecentTransactions = async (req, res) => {
+const getRecentTransactions = async (req, res, next) => {
     try {
         const limit = 5;
 
@@ -239,10 +233,8 @@ const getRecentTransactions = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            message: error.message
-        });
-    }
+    next(error);
+}
 };
 
 
