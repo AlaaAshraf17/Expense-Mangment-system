@@ -1,9 +1,9 @@
 
 const Transaction = require("../models/Transaction");
+const asyncHandler = require("../utils/asyncHandler");
 
 // GET Dashboard Summary
-const getDashboardSummary = async (req, res, next) => {
-    try {
+const getDashboardSummary = asyncHandler(async (req, res, next) => {
         const result = await Transaction.aggregate([
             {
                 $group: {
@@ -55,14 +55,11 @@ const getDashboardSummary = async (req, res, next) => {
             }
         });
 
-    }catch (error) {
-    next(error);
-}
-};
+
+});
 
 
-const getExpensesByCategory = async (req, res, next) => {
-    try {
+const getExpensesByCategory = asyncHandler(async (req, res, next) => {
         const result = await Transaction.aggregate([
             // Get expenses only
             {
@@ -129,14 +126,10 @@ const getExpensesByCategory = async (req, res, next) => {
             data: result
         });
 
-    } catch (error) {
-    next(error);
-}
-};
+});
 
 
-const getMonthlyStatistics = async (req, res, next) => {
-    try {
+const getMonthlyStatistics = asyncHandler(async (req, res, next) => {
         // Get the first day of the month, 5 months ago
         const now = new Date();
 
@@ -211,13 +204,9 @@ const getMonthlyStatistics = async (req, res, next) => {
             data: result
         });
 
-    } catch (error) {
-    next(error);
-}
-};
+});
 
-const getRecentTransactions = async (req, res, next) => {
-    try {
+const getRecentTransactions = asyncHandler(async (req, res, next) => {
         const limit = 5;
 
         const transactions = await Transaction.find()
@@ -231,11 +220,7 @@ const getRecentTransactions = async (req, res, next) => {
             count: transactions.length,
             data: transactions
         });
-
-    } catch (error) {
-    next(error);
-}
-};
+});
 
 
 

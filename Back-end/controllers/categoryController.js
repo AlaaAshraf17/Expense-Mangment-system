@@ -3,10 +3,10 @@ const mongoose = require("mongoose");
 const Category = require("../models/Category");
 const Transaction = require("../models/Transaction");
 const AppError = require("../utils/AppError");
+const asyncHandler = require("../utils/asyncHandler");
 
 // CREATE Category
-const createCategory = async (req, res, next) => {
-    try {
+const createCategory = asyncHandler(async (req, res, next) => {
         const { name, type } = req.body;
 
         const category = await Category.create({
@@ -19,14 +19,10 @@ const createCategory = async (req, res, next) => {
             data: category
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // GET All Categories
-const getCategories = async (req, res, next) => {
-    try {
+const getCategories =asyncHandler( async (req, res, next) => {
         const { type } = req.query;
 
         const filter = {};
@@ -49,15 +45,10 @@ const getCategories = async (req, res, next) => {
             count: categories.length,
             data: categories
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // GET Category By ID
-const getCategoryById = async (req, res, next) => {
-    try {
+const getCategoryById = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
@@ -74,15 +65,11 @@ const getCategoryById = async (req, res, next) => {
             data: category
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // UPDATE Category
-const updateCategory = async (req, res, next) => {
-    try {
-        const { id } = req.params;
+const updateCategory = asyncHandler(async (req, res, next) => {
+    const { id } = req.params;
         const { name, type } = req.body;
 
         if (!mongoose.isValidObjectId(id)) {
@@ -136,16 +123,11 @@ const updateCategory = async (req, res, next) => {
             message: "Category updated successfully",
             data: updatedCategory
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // DELETE Category
-const deleteCategory = async (req, res, next) => {
-    try {
-        const { id } = req.params;
+const deleteCategory = asyncHandler(async (req, res, next) => {
+    const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
             return next(new AppError("Invalid category ID", 400));
@@ -176,11 +158,7 @@ const deleteCategory = async (req, res, next) => {
             message: "Category deleted successfully",
             data: category
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 module.exports = {
     createCategory,

@@ -4,10 +4,10 @@ const Transaction = require("../models/Transaction");
 const Category = require("../models/Category");
 const PaymentMethod = require("../models/PaymentMethod");
 const AppError = require("../utils/AppError");
+const asyncHandler = require("../utils/asyncHandler");
 
 // Create Transaction
-const createTransaction = async (req, res, next) => {
-    try {
+const createTransaction =  asyncHandler(async (req, res, next) => {
         const {
             title,
             amount,
@@ -63,11 +63,7 @@ const createTransaction = async (req, res, next) => {
             message: "Transaction created successfully",
             data: transaction
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // Escape special regex characters
 const escapeRegex = (value) => {
@@ -75,8 +71,7 @@ const escapeRegex = (value) => {
 };
 
 // GET All Transactions
-const getTransactions = async (req, res, next) => {
-    try {
+const getTransactions = asyncHandler(async (req, res, next) => {
         const {
             type,
             search,
@@ -164,15 +159,10 @@ const getTransactions = async (req, res, next) => {
             },
             data: transactions
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // GET Single Transaction
-const getTransactionById = async (req, res, next) => {
-    try {
+const getTransactionById = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
 
         // Validate Transaction ID
@@ -191,15 +181,10 @@ const getTransactionById = async (req, res, next) => {
         res.status(200).json({
             data: transaction
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // Update Transaction
-const updateTransaction = async (req, res, next) => {
-    try {
+const updateTransaction = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
         const { title, amount, type, category, paymentMethod } = req.body;
 
@@ -295,14 +280,10 @@ const updateTransaction = async (req, res, next) => {
             data: updatedTransaction
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // Delete Transaction
-const deleteTransaction = async (req, res, next) => {
-    try {
+const deleteTransaction = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
 
         // Validate Transaction ID
@@ -320,11 +301,7 @@ const deleteTransaction = async (req, res, next) => {
             message: "Transaction deleted successfully",
             data: deletedTransaction
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 module.exports = {
     createTransaction,

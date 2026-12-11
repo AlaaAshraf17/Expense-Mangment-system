@@ -3,10 +3,10 @@ const mongoose = require("mongoose");
 const PaymentMethod = require("../models/PaymentMethod");
 const Transaction = require("../models/Transaction");
 const AppError = require("../utils/AppError");
+const asyncHandler = require("../utils/asyncHandler");
 
 // CREATE Payment Method
-const createPaymentMethod = async (req, res, next) => {
-    try {
+const createPaymentMethod = asyncHandler(async (req, res, next) => {
         const { name } = req.body;
 
         const paymentMethod = await PaymentMethod.create({
@@ -17,15 +17,10 @@ const createPaymentMethod = async (req, res, next) => {
             message: "Payment method created successfully",
             data: paymentMethod
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // GET All Payment Methods
-const getPaymentMethods = async (req, res, next) => {
-    try {
+const getPaymentMethods = asyncHandler(async (req, res, next) => {
         const paymentMethods = await PaymentMethod.find().sort({
             name: 1
         });
@@ -34,15 +29,10 @@ const getPaymentMethods = async (req, res, next) => {
             count: paymentMethods.length,
             data: paymentMethods
         });
-
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 // GET Payment Method By ID
-const getPaymentMethodById = async (req, res, next) => {
-    try {
+const getPaymentMethodById = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
@@ -63,14 +53,11 @@ const getPaymentMethodById = async (req, res, next) => {
             data: paymentMethod
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+  
+});
 
 // UPDATE Payment Method
-const updatePaymentMethod = async (req, res, next) => {
-    try {
+const updatePaymentMethod = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
         const { name } = req.body;
 
@@ -107,14 +94,11 @@ const updatePaymentMethod = async (req, res, next) => {
             data: updatedPaymentMethod
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+    
+});
 
 // DELETE Payment Method
-const deletePaymentMethod = async (req, res, next) => {
-    try {
+const deletePaymentMethod = asyncHandler(async (req, res, next) => {
         const { id } = req.params;
 
         if (!mongoose.isValidObjectId(id)) {
@@ -151,10 +135,7 @@ const deletePaymentMethod = async (req, res, next) => {
             data: paymentMethod
         });
 
-    } catch (error) {
-        next(error);
-    }
-};
+});
 
 module.exports = {
     createPaymentMethod,
